@@ -52,6 +52,9 @@ button{cursor:pointer}
 .wl li.wdone b{text-decoration:line-through;color:var(--muted)}
 .hold{display:flex;gap:8px;align-items:flex-start;margin:8px 0 2px;font-size:13.5px;font-weight:600}
 .dbn{flex:none;min-width:30px;text-align:center;border-radius:6px;padding:1px 6px;background:var(--accent);color:#111;font-family:var(--f-display);font-weight:700;font-size:15px}
+.sug{font-size:13px;margin:-4px 0 10px;padding:7px 10px;border-radius:9px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.sug:empty{display:none}
+.sug s{color:var(--muted)}
 .cue{margin:4px 0 8px;color:var(--muted);font-size:13.5px}
 .last{font-size:13px;color:var(--muted);margin-bottom:10px}
 .last b{color:var(--fg);font-weight:600}
@@ -253,14 +256,16 @@ function renderLog(){
   d.list.forEach((spec,i)=>{
     const [id,ns,lo,hi]=spec, x=EX[id], e=ensure(id,spec);
     const p=prevFor(id,curDate), ps=prevSame(id,curDate,e.w,e.v);
-    const ph=j=>ps&&ps.e.sets[j]&&ps.e.sets[j].done?String(ps.e.sets[j].r):'reps';
+    const sg=suggest(id,e,lo,hi,ps);
+    const ph=j=>sg.reps&&sg.reps[j]!=null?String(sg.reps[j]):'reps';
     const done=e.sets.filter(s=>s.done).length;
     const cls=done>=e.sets.length?'done':done>0?'active':'';
     h+=`<section class="card ex ${cls}" data-id="${id}">
       <div class="exhead"><h2>${i+1}. ${x.n}</h2><span class="target">${ns} × ${lo}–${hi}${x.side?' /side':''}</span></div>
       <div class="hold"><span class="dbn">${x.dn===0?"BW":x.dn+"×"}</span>${esc(x.hold)}</div>
       <div class="cue">${esc(x.cue)}</div>
-      <div class="last">${p?`Last (${fmtDate(p.date)}): <b>${wTxt(id,p.e.w)}</b> · ${esc(p.e.v)} · ${setsTxt(p.e)}${ps?'<br>Grey numbers in the boxes = last time\'s reps. Beat them, or match them with fewer reps left.':''}`:'No previous session yet.'}</div>
+      <div class="last">${p?`Last (${fmtDate(p.date)}): <b>${wTxt(id,p.e.w)}</b> · ${esc(p.e.v)} · ${setsTxt(p.e)}`:'No previous session yet.'}</div>
+      <div class="sug">${sg.html}</div>
       <div class="fields">
         <span class="fld">${x.unit==='bw'?'Added':'Weight'}
           <button class="step" data-act="w-" aria-label="Less weight">−</button>
@@ -296,6 +301,34 @@ function routCard(k){
     <ol class="wl">${L.map((w,i)=>`<li class="${wd[i]?'wdone':''} ${on&&rIdx===i?'wnow':''}" data-k="${k}" data-w="${i}"><b>${esc(w[0])}</b> <span class="muted">${w[3]?Math.round(w[1]/2)+' s each side':w[1]+' s'}</span><br><span class="small muted">${esc(w[2])}</span></li>`).join('')}</ol>
     <div class="row" style="margin-top:8px"><button class="btn main" data-start="${k}">${on?'Restart':all?'Do it again':'Start '+title.toLowerCase()}</button>${all?`<span class="small" style="color:var(--green)">✓ ${title} done</span>`:''}</div>
   </section>`;
+}
+// Suggested reps per set: aim to beat last time by about 1 rep, finishing with ~1 rep left.
+// For each set: target = max(last reps + 1, last est. max reps − 1), using the same weight and version.
+function suggest(id,e,lo,hi,ps){
+  const n=e.sets.length;
+  if(!ps){
+    const other=prevFor(id,curDate);
+    return {reps:null,html:other
+      ?`<b>New weight or version.</b> No suggestion yet — start around ${lo}–${Math.round((lo+hi)/2)} reps and stop with 1–2 left. This session becomes your baseline.`
+      :`<b>First time.</b> Aim for ${lo}–${hi} reps, stopping with 1–2 left. Next time the app suggests reps from this log.`};
+  }
+  const last=ps.e.sets.filter(x=>x.done&&x.r!=null&&x.rir!=null);
+  if(!last.length)return {reps:null,html:''};
+  const base=[];
+  for(let j=0;j<n;j++){
+    const L=last[Math.min(j,last.length-1)], extra=j>=last.length?j-last.length+1:0;
+    base.push(Math.max(L.r+1, cap(L)-1)-extra);
+  }
+  // adjust the remaining sets by how today's finished sets compare with last time
+  const today=e.sets.map((x,j)=>x.done&&x.r!=null&&x.rir!=null&&last[j]?cap(x)-cap(last[j]):null).filter(v=>v!=null);
+  const shift=today.length?Math.round(today.reduce((a,b)=>a+b,0)/today.length)-1:0;
+  const reps=base.map((v,j)=>e.sets[j].done?v:Math.max(1,v+(today.length?shift:0)));
+  const capped=reps.map(v=>Math.min(v,hi));
+  let html=`<b>Suggested today:</b> ${capped.map((v,j)=>e.sets[j].done?`<s>${v}</s>`:v).join(' · ')} reps — finish each set with about 1 rep left. <span class="muted">(Grey numbers in the boxes.)</span>`;
+  if(today.length&&shift<0)html+=`<br><span class="muted">Adjusted down: today's sets are a bit below last time. That's normal on some days.</span>`;
+  if(today.length&&shift>0)html+=`<br><span style="color:var(--green)">Adjusted up: you're stronger than last time.</span>`;
+  if(reps[0]>hi)html+=`<br><span style="color:var(--accent)">You've outgrown ${hi} reps here. Switch to a harder version (or slower lowering) and log it as a new version.</span>`;
+  return {reps:capped,html};
 }
 function feedback(id,e,lo,hi){
   const done=e.sets.filter(s=>s.done&&s.r!=null&&s.rir!=null);
