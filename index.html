@@ -65,7 +65,7 @@ button{cursor:pointer}
 .var{min-width:0;width:190px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px;color:var(--fg)}
 .step{width:34px;height:36px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-weight:700}
 .sets{display:flex;flex-direction:column;gap:6px}
-.set{display:grid;grid-template-columns:30px 64px minmax(0,1fr) 46px;gap:8px;align-items:center;padding:6px;border-radius:10px;background:var(--bg);border:1px solid transparent}
+.set{display:grid;grid-template-columns:28px auto 1fr 56px;grid-template-areas:'sn reps . ok' 'rir rir rir rir';gap:8px;align-items:center;padding:6px;border-radius:10px;background:var(--bg);border:1px solid transparent}
 .set.logged{border-color:color-mix(in srgb,var(--green) 45%,transparent)}
 .set .sn{font-family:var(--f-display);font-weight:700;font-size:18px;text-align:center;color:var(--muted)}
 .rir{display:flex;gap:4px;flex-wrap:nowrap;min-width:0}
@@ -108,7 +108,13 @@ details summary{cursor:pointer;font-weight:600}
 .key{width:100%;max-width:420px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 select.sel{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px}
-@media (max-width:420px){.set{grid-template-columns:24px 56px minmax(0,1fr) 42px;gap:6px}.num{width:56px}.rir button small{font-size:8.5px}}
+.set .sn{grid-area:sn}.set .reps{grid-area:reps;display:flex;gap:6px;align-items:center}.set .rir{grid-area:rir}.set .ok{grid-area:ok;height:46px}
+.rstep{width:46px;height:46px;border:1px solid var(--line);background:var(--panel);border-radius:10px;font-size:24px;font-weight:700;line-height:1}
+.rstep:active{background:var(--line)}
+.set .num{height:46px;width:64px;font-size:24px}
+.num.sugv{color:var(--muted)}
+.rir button{padding:8px 0}
+@media (max-width:420px){.rir button small{font-size:8.5px}}
 </style>
 </head>
 <body>
@@ -232,8 +238,10 @@ function ensure(id,spec){
   if(!sessions[k])sessions[k]={date:curDate,day:curDay,ex:{}};
   if(!sessions[k].ex[id]){
     const p=prevFor(id,curDate);
-    const w=p?p.e.w:DEF_W[EX[id].unit];
-    const v=spec[4]||(p?p.e.v:EX[id].vars[0]);
+    // last time this exercise was done on the same workout (A/B/C) wins, so your own version carries over
+    let pd=null;for(const kk in sessions){const ss=sessions[kk];if(ss.day!==curDay||ss.date>=curDate)continue;const ee=ss.ex[id];if(!ee||!ee.sets.some(x=>x.done))continue;if(!pd||ss.date>pd.date)pd={date:ss.date,e:ee};}
+    const w=pd?pd.e.w:p?p.e.w:DEF_W[EX[id].unit];
+    const v=pd?pd.e.v:(spec[4]||(p?p.e.v:EX[id].vars[0]));
     sessions[k].ex[id]={w,v,sets:Array.from({length:spec[1]},()=>({r:null,rir:null,done:false}))};
   }
   return sessions[k].ex[id];
@@ -258,6 +266,10 @@ function renderLog(){
     const p=prevFor(id,curDate), ps=prevSame(id,curDate,e.w,e.v);
     const sg=suggest(id,e,lo,hi,ps);
     const ph=j=>sg.reps&&sg.reps[j]!=null?String(sg.reps[j]):'reps';
+    const dv=j=>{const s=e.sets[j];if(s.r!=null)return s.r;
+      if(sg.reps&&sg.reps[j]!=null)return sg.reps[j];
+      for(let k=j-1;k>=0;k--)if(e.sets[k].r!=null)return e.sets[k].r;
+      return Math.round((lo+hi)/2);};
     const done=e.sets.filter(s=>s.done).length;
     const cls=done>=e.sets.length?'done':done>0?'active':'';
     h+=`<section class="card ex ${cls}" data-id="${id}">
@@ -275,7 +287,9 @@ function renderLog(){
       </div>
       <div class="sets">${e.sets.map((s,j)=>`<div class="set ${s.done?'logged':''}" data-j="${j}">
         <span class="sn">${j+1}</span>
-        <input class="num" type="number" inputmode="numeric" min="0" placeholder="${ph(j)}" data-act="r" value="${s.r??''}" aria-label="Reps set ${j+1}">
+        <div class="reps"><button class="rstep" data-act="r-" aria-label="One rep less">−</button>
+        <input class="num ${s.r==null?'sugv':''}" type="number" inputmode="numeric" min="0" data-act="r" value="${dv(j)}" aria-label="Reps set ${j+1}">
+        <button class="rstep" data-act="r+" aria-label="One rep more">+</button></div>
         <div class="rir" role="group" aria-label="Reps left">${[0,1,2,3,4].map(v=>`<button data-act="rir" data-v="${v}" aria-pressed="${s.rir===v}">${v===4?'4+':v}<small>${v===0?'fail':'left'}</small></button>`).join('')}</div>
         <button class="ok" data-act="ok" aria-label="Log set ${j+1}">✓</button></div>`).join('')}</div>
       <div class="exfoot"><button class="link" data-act="add">+ set</button>${e.sets.length>1?'<button class="link" data-act="del">− set</button>':''}</div>
@@ -324,7 +338,7 @@ function suggest(id,e,lo,hi,ps){
   const shift=today.length?Math.round(today.reduce((a,b)=>a+b,0)/today.length)-1:0;
   const reps=base.map((v,j)=>e.sets[j].done?v:Math.max(1,v+(today.length?shift:0)));
   const capped=reps.map(v=>Math.min(v,hi));
-  let html=`<b>Suggested today:</b> ${capped.map((v,j)=>e.sets[j].done?`<s>${v}</s>`:v).join(' · ')} reps — finish each set with about 1 rep left. <span class="muted">(Grey numbers in the boxes.)</span>`;
+  let html=`<b>Suggested today:</b> ${capped.map((v,j)=>e.sets[j].done?`<s>${v}</s>`:v).join(' · ')} reps — finish each set with about 1 rep left. <span class="muted">(Already filled in — grey until you log or adjust it.)</span>`;
   if(today.length&&shift<0)html+=`<br><span class="muted">Adjusted down: today's sets are a bit below last time. That's normal on some days.</span>`;
   if(today.length&&shift>0)html+=`<br><span style="color:var(--green)">Adjusted up: you're stronger than last time.</span>`;
   if(reps[0]>hi)html+=`<br><span style="color:var(--accent)">You've outgrown ${hi} reps here. Switch to a harder version (or slower lowering) and log it as a new version.</span>`;
@@ -363,6 +377,7 @@ document.addEventListener('click',ev=>{
   const id=card.dataset.id, spec=DAYS[curDay].list.find(s=>s[0]===id), e=ensure(id,spec), act=t.dataset.act;
   const row=t.closest('.set'), j=row?+row.dataset.j:null;
   if(act==='w-'||act==='w+'){e.w=Math.max(0,Math.round((e.w+(act==='w+'?0.5:-0.5))*2)/2);}
+  else if(act==='r-'||act==='r+'){const inp=row.querySelector('input[data-act="r"]');const v=(inp.value===''?0:+inp.value)+(act==='r+'?1:-1);e.sets[j].r=Math.max(0,v);}
   else if(act==='rir'){e.sets[j].rir=+t.dataset.v;}
   else if(act==='ok'){
     const s=e.sets[j];
