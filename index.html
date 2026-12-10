@@ -62,7 +62,7 @@ button{cursor:pointer}
 .fld{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .num::placeholder{color:#5d6168;font-size:15px}
 .num{width:64px;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 4px;font-family:var(--f-display);font-size:20px;font-weight:600;color:var(--fg)}
-.var{min-width:0;width:190px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px;color:var(--fg)}
+.var{min-width:0;width:230px;max-width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px;color:var(--fg)}
 .step{width:34px;height:36px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-weight:700}
 .sets{display:flex;flex-direction:column;gap:6px}
 .sets{gap:4px}
@@ -145,7 +145,7 @@ select.sel{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
 <script>
 // ---------- plan ----------
 const EX = {
-  pushup:{n:"Push-ups",dn:0,hold:"No dumbbells.",unit:"bw",cue:"Body in one straight line, chest to the floor, full lockout. Progress: feet elevated → deficit.",vars:["Standard","Feet elevated","Deficit","Slow (3-sec lowering)"]},
+  pushup:{n:"Push-ups",dn:0,hold:"No dumbbells.",unit:"bw",cue:"Body in one straight line, chest to the floor, full lockout. Progress: feet elevated → deficit.",vars:["Standard","Knuckles","Knuckles, slow (3-sec lowering)","Knuckles, feet elevated","Knuckles, deficit (fists on books)","Feet elevated","Deficit","Slow (3-sec lowering)"]},
   bss:{n:"Bulgarian split squat",dn:2,hold:"2 dumbbells — one in each hand, arms hanging at your sides.",unit:"db2",side:true,cue:"Back foot on a chair. Front knee tracks over toes, torso slightly forward.",vars:["Standard","1.5 reps","3-sec lowering"]},
   sarow:{n:"Single-arm row",dn:1,hold:"1 dumbbell in the working hand. Other hand and knee on the chair.",unit:"db1",side:true,cue:"Hand and knee on a chair or sofa, back flat. Pull elbow to hip, 1-sec pause at the top, 3-sec lowering.",vars:["Pause + 3-sec lowering","Standard"]},
   slrdl:{n:"Single-leg Romanian deadlift",dn:2,hold:"2 dumbbells — one in each hand. Losing balance? Hold 1 in the hand opposite the standing leg and touch a wall with the other, and pick that version below.",unit:"db2",side:true,cue:"Hinge at the hip, back flat, standing knee soft. Lower until you feel the hamstring, then drive the hip forward.",vars:["Standard","3-sec lowering","1 dumbbell, opposite hand + wall"]},
@@ -288,7 +288,7 @@ function renderLog(){
           <button class="step" data-act="w-" aria-label="Less weight">−</button>
           <input class="num" type="number" inputmode="decimal" step="0.5" min="0" data-act="w" value="${e.w}" aria-label="Weight">
           <button class="step" data-act="w+" aria-label="More weight">+</button> ${UNIT[x.unit]}</span>
-        <span class="fld">Version <input class="var" list="v-${id}" data-act="v" value="${esc(e.v)}"><datalist id="v-${id}">${x.vars.map(v=>`<option value="${esc(v)}">`).join('')}</datalist></span>
+        <span class="fld">Version <select class="var" data-act="v" aria-label="Version">${verOpts(id,e.v)}</select></span>
       </div>
       <div class="sethead"><span></span><span>Reps</span><span>Reps left (0 = fail)</span><span></span></div>
       <div class="sets">${e.sets.map((s,j)=>`<div class="set ${s.done?'logged':''}" data-j="${j}">
@@ -349,6 +349,15 @@ function suggest(id,e,lo,hi,ps){
   if(today.length&&shift>0)html+=`<br><span style="color:var(--green)">Adjusted up: you're stronger than last time.</span>`;
   if(reps[0]>hi)html+=`<br><span style="color:var(--accent)">You've outgrown ${hi} reps here. Switch to a harder version (or slower lowering) and log it as a new version.</span>`;
   return {reps:capped,html};
+}
+function verOpts(id,cur){
+  const hist=[];for(const k in sessions){const ee=sessions[k].ex[id];if(ee&&ee.v&&ee.sets.some(x=>x.done))hist.push(ee.v);}
+  const plan=EX[id].vars, extra=[...new Set(hist)].filter(v=>!plan.includes(v));
+  const opt=v=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}</option>`;
+  let h=plan.map(opt).join('');
+  const mine=[...new Set([...extra,...(plan.includes(cur)||extra.includes(cur)?[]:[cur])])];
+  if(mine.length)h+=`<optgroup label="Your own">${mine.map(opt).join('')}</optgroup>`;
+  return h+`<option value="__other">Other… (type your own)</option>`;
 }
 function feedback(id,e,lo,hi){
   const done=e.sets.filter(s=>s.done&&s.r!=null&&s.rir!=null);
@@ -411,7 +420,9 @@ document.addEventListener('change',ev=>{
   const card=t.closest&&t.closest('.ex');if(!card)return;
   const id=card.dataset.id,e=ensure(id,DAYS[curDay].list.find(s=>s[0]===id));
   if(t.dataset.act==='w'){e.w=Math.max(0,+t.value||0);}
-  else if(t.dataset.act==='v'){e.v=t.value.trim()||EX[id].vars[0];}
+  else if(t.dataset.act==='v'){
+    if(t.value==='__other'){const v=(prompt('Name this version (e.g. "Knuckles, feet on chair")')||'').trim();if(v)e.v=v;}
+    else e.v=t.value;}
   else if(t.dataset.act==='r'){const j=+t.closest('.set').dataset.j;e.sets[j].r=t.value===''?null:+t.value;save();return;}
   save();render();
 });
