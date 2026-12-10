@@ -65,7 +65,8 @@ button{cursor:pointer}
 .var{min-width:0;width:190px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px;color:var(--fg)}
 .step{width:34px;height:36px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-weight:700}
 .sets{display:flex;flex-direction:column;gap:6px}
-.set{display:grid;grid-template-columns:28px auto 1fr 56px;grid-template-areas:'sn reps . ok' 'rir rir rir rir';gap:8px;align-items:center;padding:6px;border-radius:10px;background:var(--bg);border:1px solid transparent}
+.sets{gap:4px}
+.set{display:grid;grid-template-columns:16px auto minmax(0,1fr) 38px;grid-template-areas:'sn reps rir ok';gap:6px;align-items:center;padding:6px;border-radius:10px;background:var(--bg);border:1px solid transparent}
 .set.logged{border-color:color-mix(in srgb,var(--green) 45%,transparent)}
 .set .sn{font-family:var(--f-display);font-weight:700;font-size:18px;text-align:center;color:var(--muted)}
 .rir{display:flex;gap:4px;flex-wrap:nowrap;min-width:0}
@@ -108,13 +109,17 @@ details summary{cursor:pointer;font-weight:600}
 .key{width:100%;max-width:420px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 select.sel{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px}
-.set .sn{grid-area:sn}.set .reps{grid-area:reps;display:flex;gap:6px;align-items:center}.set .rir{grid-area:rir}.set .ok{grid-area:ok;height:46px}
-.rstep{width:46px;height:46px;border:1px solid var(--line);background:var(--panel);border-radius:10px;font-size:24px;font-weight:700;line-height:1}
-.rstep:active{background:var(--line)}
-.set .num{height:46px;width:64px;font-size:24px}
+.set .sn{grid-area:sn;font-size:15px}.set .reps{grid-area:reps;display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;overflow:hidden}.set .rir{grid-area:rir}.set .ok{grid-area:ok;height:36px;font-size:16px}
+.rstep{width:28px;height:34px;border:0;background:var(--panel);font-size:18px;font-weight:600;line-height:1;color:var(--muted)}
+.rstep:active{background:var(--line);color:var(--fg)}
+.set .num{height:34px;width:38px;font-size:19px;border:0;border-radius:0;padding:0;-moz-appearance:textfield}
+.set .num::-webkit-inner-spin-button,.set .num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .num.sugv{color:var(--muted)}
-.rir button{padding:8px 0}
-@media (max-width:420px){.rir button small{font-size:8.5px}}
+.rir{gap:3px}
+.rir button{padding:0;height:36px;font-size:16px;border-radius:7px}
+.rir button small{display:none}
+.sethead{display:grid;grid-template-columns:16px auto minmax(0,1fr) 38px;gap:6px;padding:0 7px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sethead span:nth-child(2){width:94px;text-align:center}
 </style>
 </head>
 <body>
@@ -285,6 +290,7 @@ function renderLog(){
           <button class="step" data-act="w+" aria-label="More weight">+</button> ${UNIT[x.unit]}</span>
         <span class="fld">Version <input class="var" list="v-${id}" data-act="v" value="${esc(e.v)}"><datalist id="v-${id}">${x.vars.map(v=>`<option value="${esc(v)}">`).join('')}</datalist></span>
       </div>
+      <div class="sethead"><span></span><span>Reps</span><span>Reps left (0 = fail)</span><span></span></div>
       <div class="sets">${e.sets.map((s,j)=>`<div class="set ${s.done?'logged':''}" data-j="${j}">
         <span class="sn">${j+1}</span>
         <div class="reps"><button class="rstep" data-act="r-" aria-label="One rep less">−</button>
