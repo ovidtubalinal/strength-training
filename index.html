@@ -159,12 +159,25 @@ const EX = {
   yraise:{n:"Prone Y-raise",dn:0,hold:"No dumbbells.",unit:"bw",cue:"Lie face down, arms in a Y, thumbs up. Lift with the upper back, 1-sec hold.",vars:["Standard","1-sec hold"]},
   revfly:{n:"Bent-over reverse fly",dn:2,hold:"2 dumbbells — one in each hand.",unit:"db2",cue:"Hinge ~45°, slight bend in the elbows, open the arms wide and squeeze the shoulder blades.",vars:["Standard","3-sec lowering"]},
   calf:{n:"Single-leg calf raise",dn:1,hold:"1 dumbbell in the hand on the working-leg side. Other hand on a wall for balance.",unit:"db1",side:true,cue:"Ball of the foot on a step, full stretch at the bottom, 1-sec hold at the top.",vars:["Standard","1-sec hold top"]},
+  crunch:{n:"Crunches",dn:0,hold:"No dumbbells. Arms crossed on your chest.",unit:"bw",cue:"Lower back stays on the floor. Curl your shoulders up, exhale, 1-sec squeeze, lower slowly.",vars:["Arms crossed","Slow (3-sec lowering)","Pause at top"]},
+  legraise:{n:"Lying leg raises",dn:0,hold:"No dumbbells. Hands flat beside your hips, palms down.",unit:"bw",cue:"Legs nearly straight. Raise to vertical, lower slowly without letting the lower back arch off the floor.",vars:["Standard","Slow (3-sec lowering)"]},
+  deadbug:{n:"Dead bug",dn:0,hold:"No dumbbells.",unit:"bw",side:true,cue:"On your back, arms pointing at the ceiling, knees bent at 90°. Slowly lower one leg and the opposite arm, keep the lower back pressed down, return, switch.",vars:["Standard","Slow (3-sec)"]},
   curl:{n:"Biceps curl",dn:2,hold:"2 dumbbells — one in each hand.",unit:"db2",cue:"Palms up, elbows still, slow lowering.",vars:["Standard","3-sec lowering"]}
 };
 const DAYS = {
   A:{name:"Workout A",dow:"Mon",list:[["pushup",4,8,25],["bss",3,10,20],["sarow",4,15,30],["slrdl",3,10,20],["latraise",3,12,25],["hammer",3,12,25]]},
   B:{name:"Workout B",dow:"Wed",list:[["pike",3,6,15],["borow",4,15,30],["revlunge",3,12,20],["slbridge",3,12,20],["ohtri",3,12,25],["yraise",2,12,20]]},
-  C:{name:"Workout C",dow:"Fri",list:[["pushup",4,8,20,"Slow (3-sec lowering)"],["sarow",4,15,30],["bss",3,8,15,"1.5 reps"],["slrdl",3,10,20],["revfly",3,15,25],["calf",3,12,20],["curl",2,12,25]]}
+  C:{name:"Workout C",dow:"Fri",list:[["pushup",4,8,20,"Slow (3-sec lowering)"],["sarow",4,15,30],["bss",3,8,15,"1.5 reps"],["slrdl",3,10,20],["revfly",3,15,25],["calf",3,12,20],["curl",2,12,25]]},
+  // spec: [id, sets, lo, hi, version, weight, holdText, dumbbellCount]
+  W:{name:"Wrist-safe",dow:"2 wks",wrist:true,list:[
+    ["bss",3,10,20,"Bodyweight",0,"No dumbbells. Hands on your hips.",0],
+    ["revlunge",3,12,20,"Bodyweight, slow lowering",0,"No dumbbells. Hands on your hips.",0],
+    ["slbridge",3,12,20,"Floor",0,"No dumbbells. Hands relaxed on the floor, palms down, no pushing.",0],
+    ["calf",3,15,25,"Bodyweight",0,"No dumbbells. Left hand on the wall for balance.",0],
+    ["crunch",3,10,20],["legraise",3,8,15],["deadbug",3,8,12],
+    ["sarow",3,15,25,"Left arm only",5,"1 dumbbell in the LEFT hand only. Left knee and forearm on the chair — not the right hand.",1],
+    ["curl",2,12,20,"Left arm only",5,"1 dumbbell in the LEFT hand only.",1],
+    ["latraise",2,12,20,"Left arm only",5,"1 dumbbell in the LEFT hand only.",1]]}
 };
 const WARM = [
   ["Arm circles",60,"30 s forward, 30 s backward. Start small, finish big."],
@@ -174,7 +187,21 @@ const WARM = [
   ["Bodyweight squats",45,"10 slow squats, full depth, heels down."],
   ["Slow push-ups",30,"5 slow reps, the same way you'll do them today (knuckles if you use them)."]
 ];
+const WARM_W = [
+  ["Arm circles (hands relaxed)",45,"Small to big, both directions. Keep the right hand loose."],
+  ["Hip circles",30,"Hands on hips, 15 s each direction."],
+  ["Leg swings",45,"Hold the wall with your LEFT hand. 10 front-to-back swings per leg."],
+  ["Marching in place",45,"Knees up to hip height, steady pace."],
+  ["Bodyweight squats",45,"10 slow squats, arms crossed on your chest."],
+  ["Glute bridges",30,"10 slow reps on the floor, hands relaxed at your sides."]
+];
 const COOL = {
+  W:[["Hip flexor, kneeling lunge",60,"Back knee on a folded towel, hands on your front thigh, tuck the hips under.",1],
+     ["Hamstrings",60,"Heel on the chair, leg straight, hands on your thighs, hinge forward.",1],
+     ["Quads, standing",60,"LEFT hand on the wall; for the right leg, hook the foot with the left hand or loop a towel around the ankle.",1],
+     ["Glutes, figure-4",60,"On your back, ankle on the opposite knee, pull the thigh in with the left hand only.",1],
+     ["Calves against the wall",60,"Forearms on the wall (not palms), one leg back, heel down.",1],
+     ["Lying knee hug",30,"On your back, hug both knees in with your forearms."]],
   A:[["Chest stretch in a doorway",30,"Forearms on the door frame at shoulder height, step through until you feel it across the chest."],
      ["Hip flexor, kneeling lunge",60,"Back knee down, tuck the hips under, shift forward a little. Feel it at the front of the back leg's hip.",1],
      ["Hamstrings",60,"Heel on a low step or chair, leg straight, back flat, hinge forward from the hips.",1],
@@ -202,7 +229,7 @@ const RIRL = ["fail","1 left","2 left","3 left","4+ left"];
 const K='stl.';
 const store={get(k,d){try{const v=localStorage.getItem(K+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(K+k,JSON.stringify(v))}catch(e){}}};
 let sessions = store.get('sessions',{});   // key "YYYY-MM-DD|A" -> {date,day,ex:{id:{w,v,sets:[{r,rir}]}}}
-let S = Object.assign({rest:90,sound:true,vibe:true},store.get('settings',{}));
+let S = Object.assign({rest:90,sound:true,vibe:true,wristUntil:'2027-01-08'},store.get('settings',{}));
 const hasData=s=>Object.values(s.ex).some(e=>e.sets.some(x=>x.done||x.r!=null));
 const body=s=>JSON.stringify({d:s.date,y:s.day,ex:s.ex});
 let snap={}; for(const k in sessions)snap[k]=body(sessions[k]);
@@ -214,7 +241,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
-function dayFor(date){const w=new Date(date+'T12:00').getDay();return w===1?'A':w===3?'B':w===5?'C':w===2?'B':w===4?'C':'A';}
+function dayFor(date){if(S.wristUntil&&date<=S.wristUntil&&date>=(S.wristFrom||'2026-12-25'))return 'W';const w=new Date(date+'T12:00').getDay();return w===1?'A':w===3?'B':w===5?'C':w===2?'B':w===4?'C':'A';}
 const fmtDate=d=>{const x=new Date(d+'T12:00');return x.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x.getDay()];};
 
 let view='log', curDate=today(), curDay=dayFor(curDate);
@@ -245,7 +272,7 @@ function ensure(id,spec){
     const p=prevFor(id,curDate);
     // last time this exercise was done on the same workout (A/B/C) wins, so your own version carries over
     let pd=null;for(const kk in sessions){const ss=sessions[kk];if(ss.day!==curDay||ss.date>=curDate)continue;const ee=ss.ex[id];if(!ee||!ee.sets.some(x=>x.done))continue;if(!pd||ss.date>pd.date)pd={date:ss.date,e:ee};}
-    const w=pd?pd.e.w:p?p.e.w:DEF_W[EX[id].unit];
+    const w=pd?pd.e.w:spec[5]!=null?spec[5]:p?p.e.w:DEF_W[EX[id].unit];
     const v=pd?pd.e.v:(spec[4]||(p?p.e.v:EX[id].vars[0]));
     sessions[k].ex[id]={w,v,sets:Array.from({length:spec[1]},()=>({r:null,rir:null,done:false}))};
   }
@@ -258,6 +285,7 @@ function renderLog(){
   let h=`<section class="card"><div class="head"><h1>${d.name}</h1>
     <div class="seg" id="dsel">${Object.keys(DAYS).map(x=>`<button data-d="${x}" aria-pressed="${x===curDay}">${x}<small>${DAYS[x].dow}</small></button>`).join('')}</div>
     <input type="date" id="date" value="${curDate}" aria-label="Session date"></div>
+    ${d.wrist?`<p class="small" style="margin:8px 0 0;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--red) 14%,transparent)"><b>Wrist-safe plan${S.wristUntil?' until '+fmtDate(S.wristUntil):''}.</b> Nothing in or on the right hand: no push-ups, no planks on hands, no weight in the right hand. To get up from the floor, roll to your left side and push with the left hand. Stop anything that hurts the wrist.</p>`:''}
     <details style="margin-top:10px"><summary class="small">Effort scale: reps left in the tank</summary>
     <div class="scale"><b style="color:var(--red)">0</b><span>Failure. You couldn't do one more clean rep.</span>
     <b style="color:var(--accent)">1–2</b><span><b style="font-size:inherit;font-family:inherit">Target.</b> One or two more clean reps were possible, no more.</span>
@@ -279,7 +307,7 @@ function renderLog(){
     const cls=done>=e.sets.length?'done':done>0?'active':'';
     h+=`<section class="card ex ${cls}" data-id="${id}">
       <div class="exhead"><h2>${i+1}. ${x.n}</h2><span class="target">${ns} × ${lo}–${hi}${x.side?' /side':''}</span></div>
-      <div class="hold"><span class="dbn">${x.dn===0?"BW":x.dn+"×"}</span>${esc(x.hold)}</div>
+      <div class="hold"><span class="dbn">${(spec[7]!=null?spec[7]:x.dn)===0?"BW":(spec[7]!=null?spec[7]:x.dn)+"×"}</span>${esc(spec[6]||x.hold)}</div>
       <div class="cue">${esc(x.cue)}</div>
       <div class="last">${p?`Last (${fmtDate(p.date)}): <b>${wTxt(id,p.e.w)}</b> · ${esc(p.e.v)} · ${setsTxt(p.e)}`:'No previous session yet.'}</div>
       <div class="sug">${sg.html}</div>
@@ -307,7 +335,7 @@ function renderLog(){
   $('view').innerHTML=h;
 }
 
-function routList(k){return k==='warm'?WARM:COOL[curDay];}
+function routList(k){return k==='warm'?(curDay==='W'?WARM_W:WARM):COOL[curDay];}
 function rkey(k){return curDate+'|'+(k==='warm'?'warm':curDay+'|cool');}
 function routCard(k){
   const L=routList(k), wd=routDone[rkey(k)]||[], all=L.every((_,i)=>wd[i]), on=rOn&&rk===k;
@@ -531,6 +559,10 @@ function renderSet(){
     <div class="row" style="margin-bottom:10px"><label class="fld"><input type="checkbox" id="sound" ${S.sound?'checked':''}> Beeps</label>
       <label class="fld"><input type="checkbox" id="vibe" ${S.vibe?'checked':''}> Vibrate (Android)</label></div>
   </section>
+  <section class="card"><h2 style="font-family:var(--f-display);margin:0 0 6px">Wrist-safe plan</h2>
+    <p class="small muted" style="margin:0 0 10px">${S.wristUntil?'On until <b style="color:var(--fg)">'+fmtDate(S.wristUntil)+'</b>. Every day opens the wrist-safe workout until then. You can still pick A, B or C at the top of the Workout tab.':'Off. The app opens A, B or C as usual.'}</p>
+    <div class="row">${S.wristUntil?'<button class="btn" id="wristoff">End it now (wrist is OK)</button>':'<button class="btn" id="wriston">Turn on for 2 weeks</button>'}</div>
+  </section>
   <section class="card"><h2 style="font-family:var(--f-display);margin:0 0 6px">Sync between devices</h2>
     ${SY.token?`<p class="small" style="margin:0 0 10px" id="synctext">${esc(syncText())}</p>
       <p class="small muted" style="margin:0 0 10px">Your log is saved to a secret file on your GitHub account and syncs automatically whenever this device is online: when you open the app and a few seconds after each change.</p>
@@ -556,6 +588,8 @@ function renderSet(){
       <li>Tap a green ✓ again to edit that set.</li>
     </ul></section>`;
   $('exp').onclick=()=>exportData(false);
+  if($('wristoff'))$('wristoff').onclick=()=>{S.wristUntil='';store.set('settings',S);curDay=dayFor(curDate);renderSet();};
+  if($('wriston'))$('wriston').onclick=()=>{const d=new Date();d.setDate(d.getDate()+14);S.wristUntil=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());S.wristFrom=today();store.set('settings',S);curDay=dayFor(curDate);renderSet();};
   if($('syncon'))$('syncon').onclick=async()=>{$('syncon').disabled=true;$('syncmsg').textContent='Connecting…';const err=await connectSync($('tok').value);if(err){$('syncmsg').textContent=err;$('syncon').disabled=false;}else{renderSet();render();}};
   if($('syncnow'))$('syncnow').onclick=()=>sync();
   if($('syncoff'))$('syncoff').onclick=()=>{if(confirm('Disconnect this device? Your log stays on this device and on GitHub; it just stops syncing here.')){disconnectSync();renderSet();}};
